@@ -10,6 +10,9 @@
 //       Button "Ta bort" med etikett `Ta bort: ${pryl.namn}` → dispatch({ typ: "taBort", id })
 //     och efter listan: <p><strong>Totalt: {formatPris(totalSumma(lan))}</strong></p> samt Button "Töm listan" → dispatch({ typ: "tomma" })
 import type { Lan, LanAction } from "../types.ts";
+import { formatPris } from "../utils/format.ts";
+import { totalSumma, MIN_DAGAR, MAX_DAGAR } from "../utils/lanReducer.ts";
+import Card from "./Card.tsx";
 
 type LanelistaProps = {
   lan: Lan[];
@@ -17,7 +20,41 @@ type LanelistaProps = {
 };
 
 export default function Lanelista({ lan, dispatch }: LanelistaProps) {
-  void lan;
-  void dispatch;
-  return <div>Lanelista kommer här</div>;
+  return (
+    lan.length === 0 ?
+      (<Card rubrik="Mina lån"><p>Du har inte lånat något än.</p></Card>) :
+      (<Card rubrik="Mina lån">
+        <ul className="lan">
+          {lan.map((l) => (
+            <li key={l.pryl.id}>
+              <span className="lan__namn">{l.pryl.namn}</span>
+              <button
+                disabled={l.dagar <= MIN_DAGAR}
+                aria-label={`Färre dagar: ${l.pryl.namn}`}
+                onClick={() => dispatch({ typ: "andraDagar", id: l.pryl.id, dagar: l.dagar - 1 })}
+              >
+                −
+              </button>
+              <span>{l.dagar} dagar</span>
+              <button
+                disabled={l.dagar >= MAX_DAGAR}
+                aria-label={`Fler dagar: ${l.pryl.namn}`}
+                onClick={() => dispatch({ typ: "andraDagar", id: l.pryl.id, dagar: l.dagar + 1 })}
+              >
+                +
+              </button>
+              <span className="lan__summa">{formatPris(l.pryl.prisPerDag * l.dagar)}</span>
+              <button
+                aria-label={`Ta bort: ${l.pryl.namn}`}
+                onClick={() => dispatch({ typ: "taBort", id: l.pryl.id })}
+              >
+                Ta bort
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p><strong>Totalt: {formatPris(totalSumma(lan))}</strong></p>
+        <button onClick={() => dispatch({ typ: "tomma" })}>Töm listan</button>
+      </Card>)
+  );
 }
